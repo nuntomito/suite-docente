@@ -1,0 +1,25 @@
+{
+  "name": "Suite Multimedia Docente",
+  "short_name": "Kit Docente",
+  "description": "Botonera Interactiva y Estudio Stop Motion para el aula, con soporte offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#D96B27",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "./icons/kit-docente-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/kit-docente.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

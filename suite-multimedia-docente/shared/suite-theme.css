@@ -1,0 +1,259 @@
+/* ==========================================================================
+   Suite Multimedia Docente - Tema Visual Compartido (V1.1)
+   Diseño cálido, de alto contraste y pensado para uso en aula / proyector
+   ========================================================================== */
+
+:root {
+  /* Paleta cálida y descansada para la vista */
+  --bg-page: #FAF6F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2ECE1;
+
+  --text-main: #2A241E;
+  --text-muted: #6B5E52;
+
+  /* Colores de marca */
+  --primary: #D96B27;        /* Naranja terracota cálido */
+  --primary-hover: #BF5A1C;
+  --primary-soft: #FDECE1;
+
+  --secondary: #2B7A78;      /* Verde petróleo suave */
+  --secondary-hover: #21615F;
+  --secondary-soft: #E0F2F1;
+
+  --accent-coffee: #6F4E37;  /* Marrón Cafecito */
+  --danger: #C84B31;
+  --danger-soft: #FBE9E5;
+  --success: #2E7D32;
+  --success-soft: #E8F5E9;
+  --warning: #B45309;
+  --warning-soft: #FEF3C7;
+
+  /* Bordes y sombras */
+  --border-color: #E3D9C9;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 2px 8px rgba(42, 36, 30, 0.06);
+  --shadow-md: 0 6px 20px rgba(42, 36, 30, 0.10);
+
+  /* Tipografía */
+  --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* Evita zoom accidental en tablets/celulares al tocar rápido */
+  touch-action: manipulation;
+}
+
+/* Barra superior común */
+.suite-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-wrap: wrap;
+}
+
+.suite-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.suite-brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* Insignia de conexión (Online / Offline) */
+.net-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.net-badge.online {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.net-badge.offline {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* Botones universales */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: var(--secondary);
+  color: #FFFFFF;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--secondary-hover);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--bg-subtle);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: #F3C4BA;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #F6D2CA;
+}
+
+.btn-lg {
+  padding: 14px 24px;
+  font-size: 1.05rem;
+  border-radius: var(--radius-md);
+}
+
+/* Tarjetas */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+
+/* Modales accesibles */
+.suite-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(42, 36, 30, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.suite-modal-backdrop[hidden] {
+  display: none;
+}
+
+.suite-modal {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+/* Utilidad para notificaciones rápidas (Toasts) */
+#suite-toast-container {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.suite-toast {
+  background: var(--text-main);
+  color: #FFFFFF;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  animation: toast-in 0.2s ease-out;
+}
+
+.suite-toast.error { background: var(--danger); }
+.suite-toast.success { background: var(--success); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Accesibilidad para lectores de pantalla y foco claro */
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}

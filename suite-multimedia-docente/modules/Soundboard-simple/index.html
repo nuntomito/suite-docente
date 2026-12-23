@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Botonera de Sonidos — Kit de Aula</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Fuente OpenDyslexic (CDN) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-bold.min.css">
+
+  <!-- Hoja de estilos maestra, conector y cliente nube de la Suite -->
+  <link rel="stylesheet" href="../../shared/suite-theme.css">
+  <script src="../../shared/suite-bridge.js"></script>
+  <script src="../../shared/supabase-cloud.js"></script>
+
+  <style>
+    :root {
+      --primary: var(--color-sonidos, #38bdf8);
+      --bg-app: #0f172a;
+      --bg-header: #0f172a;
+      --bg-surface: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* Forzar OpenDyslexic en toda la app (sin romper iconos de FontAwesome) */
+    body, button, input, select, textarea, label, span, p, h1, h2, h3, div {
+      font-family: 'OpenDyslexic', 'OpenDyslexicRegular', system-ui, -apple-system, sans-serif;
+    }
+    .fa, .fa-solid, .fa-regular, .fa-brands, [class^="fa-"] {
+      font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+    }
+
+    /* Contraste alto garantizado en inputs, selects y sus opciones desplegables */
+    .suite-input,
+    .suite-select,
+    input[type="text"],
+    input[type="search"],
+    input[type="url"],
+    select,
+    textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid #475569 !important;
+      -webkit-text-fill-color: #f8fafc !important;
+    }
+
+    select option {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+    }
+
+    .suite-input::placeholder,
+    input::placeholder,
+    textarea::placeholder {
+      color: #94a3b8 !important;
+      -webkit-text-fill-color: #94a3b8 !important;
+    }
+
+    .btn-bounce {
+      transition: transform 0.15s ease;
+    }
+    .btn-bounce:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .btn-bounce:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .text-stroke-light {
+      text-shadow: 0 1px 3px rgba(255,255,255,0.85), 0 0 5px rgba(255,255,255,0.6);
+    }
+
+    .welcome-btn {
+      position: relative;
+      z-index: 50;
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    .welcome-btn * {
+      pointer-events: none !important;
+    }
+
+    /* En pantalla completa: solo la botonera + botón flotante de salir */
+    body.is-fullscreen header,
+    body.is-fullscreen nav,
+    body.is-fullscreen footer {
+      display: none !important;
+    }
+    body.is-fullscreen main {
+      height: 100vh !important;
+      max-width: 100% !important;
+      padding: 1rem !important;
+    }
+    #btnExitFullscreenFloating {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 9999;
+    }
+    body.is-fullscreen #btnExitFullscreenFloating {
+      display: inline-flex !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+  <input type="file" id="jsonFileInput" accept=".json" class="hidden">
+
+  <!-- BIENVENIDA -->
+  <div id="welcomeScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto" style="background: radial-gradient(circle at top right, color-mix(in srgb, var(--primary) 28%, #0f172a), #0f172a 72%);">
+    <div class="suite-card max-w-2xl w-full rounded-3xl p-6 sm:p-10 text-center shadow-2xl flex flex-col items-center gap-6 my-auto">
+      <div class="flex flex-col items-center">
+        <div class="w-16 h-16 rounded-3xl flex items-center justify-center shadow-lg mb-3" style="background-color: var(--primary); color: #0f172a;">
+          <i class="fa-solid fa-volume-high text-3xl"></i>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold" style="color: var(--text-main);">Botonera de Sonidos</h1>
+        <p class="text-sm font-bold mt-1" style="color: var(--text-muted);">Kit de Aula • Makey Makey y Akai LPD8</p>
+      </div>
+
+      <div id="resumeSessionBox" class="w-full hidden">
+        <button id="btnWelcomeResume" type="button" onclick="window.__sbResume && window.__sbResume()" class="welcome-btn btn-bounce w-full p-4 rounded-2xl shadow-xl flex items-center justify-center gap-3 font-extrabold border-2" style="background-color: #10b981; border-color: #34d399; color: #0f172a;">
+          <i class="fa-solid fa-rotate-right"></i><span>Continuar última sesión guardada</span>
+        </button>
+        <p id="resumeSessionMeta" class="text-[11px] mt-1.5" style="color: var(--text-muted);"></p>
+      </div>
+
+      <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button id="btnWelcomeLoad" type="button" onclick="window.__sbLoad && window.__sbLoad()" class="welcome-btn btn-bounce btn-suite p-6 rounded-2xl shadow-xl flex flex-col items-center gap-2">
+          <i class="fa-solid fa-folder-open text-3xl" style="color: var(--primary);"></i>
+          <span class="text-lg font-extrabold">📂 Cargar botonera</span>
+          <span class="text-xs" style="color: var(--text-muted);">Abrir archivo JSON</span>
+        </button>
+        <button id="btnWelcomeCreate" type="button" onclick="window.__sbCreate && window.__sbCreate()" class="welcome-btn btn-bounce btn-suite btn-primary p-6 rounded-2xl shadow-xl flex flex-col items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-3xl"></i>
+          <span class="text-lg font-extrabold">⚙️ Crear botonera</span>
+          <span class="text-xs opacity-90">Personalizar tablero</span>
+        </button>
+      </div>
+
+      <div class="w-full flex flex-col items-center gap-3 pt-4" style="border-top: 1px solid var(--border-color);">
+        <button id="btnWelcomeExplore" type="button" onclick="window.__sbOpenCloudExplore && window.__sbOpenCloudExplore()" class="welcome-btn btn-suite w-full sm:w-auto justify-center" style="border-color: var(--primary); color: var(--primary);">
+          <i class="fa-solid fa-cloud"></i><span>🌐 Explorar botoneras en la nube</span>
+        </button>
+        <a href="../../index.html" id="btnReturnSuite" class="welcome-btn btn-suite suite-only">
+          <i class="fa-solid fa-arrow-left"></i><span>← Inicio (Kit de Aula)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPAL -->
+  <div id="appContainer" class="flex-1 flex flex-col min-h-screen hidden">
+    <header class="suite-topbar">
+      <div class="suite-topbar-title">
+        <a href="../../index.html" class="btn-suite suite-only">← Inicio</a>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm" style="background-color: var(--primary); color: #0f172a;"><i class="fa-solid fa-volume-high"></i></div>
+          <h1 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">Botonera de Sonidos</h1>
+        </div>
+        <span id="autosaveBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background-color:#1e293b;border:1px solid #334155;color:#94a3b8;">
+          <i class="fa-solid fa-floppy-disk text-[10px]"></i><span id="autosaveText">Guardado local listo</span>
+        </span>
+      </div>
+      <div class="flex items-center flex-wrap gap-2">
+        <div id="midiStatusBadge" class="px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs font-bold" style="background-color:var(--bg-app);border:1px solid var(--border-color);color:var(--text-muted);">
+          <span class="w-2 h-2 rounded-full bg-slate-500 inline-block" id="midiStatusDot"></span>
+          <span id="midiStatusText" class="text-[11px]">MIDI: Inactivo</span>
+        </div>
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg" style="background-color:var(--bg-app);border:1px solid var(--border-color);">
+          <i class="fa-solid fa-volume-low text-xs" style="color:var(--primary);"></i>
+          <input type="range" id="masterVolume" min="0" max="1" step="0.05" value="1" class="w-16 cursor-pointer" style="accent-color:var(--primary);">
+          <span id="volumeValue" class="text-xs font-mono font-bold w-9 text-right" style="color:var(--primary);">100%</span>
+        </div>
+        <button id="btnStopAudio" type="button" class="btn-suite" style="border-color:#ef4444;color:#fca5a5;">■ Parar</button>
+        <button id="btnFullscreen" type="button" class="btn-suite" title="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
+        <button id="btnReturnMenu" type="button" class="btn-suite btn-primary">🏠 Menú</button>
+      </div>
+    </header>
+
+    <nav class="px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3" style="background-color:var(--bg-surface);border-bottom:1px solid var(--border-color);">
+      <div class="flex items-center gap-2 flex-wrap">
+        <label for="buttonCountSelect" class="text-xs font-bold" style="color:var(--text-muted);">Cantidad:</label>
+        <select id="buttonCountSelect" class="suite-select font-bold rounded-lg px-2 py-1 text-xs">
+          <option value="4">4 (2x2)</option>
+          <option value="6">6 (3x2)</option>
+          <option value="8" selected>8 (4x2)</option>
+          <option value="12">12 (4x3)</option>
+        </select>
+        <span id="boardSizeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:#0f172a;border:1px solid #334155;color:#cbd5e1;" title="Peso estimado para subir a la nube (máx. 15 MB)">
+          📦 <span id="boardSizeText">0.00 MB</span> / 15 MB
+        </span>
+      </div>
+      <div class="flex items-center flex-wrap gap-2">
+        <button id="btnOptimizeBoard" type="button" class="btn-suite" style="border-color:#fbbf24;color:#fde68a;" title="Comprimir imágenes y audios de la botonera actual">⚡ Optimizar</button>
+        <button id="btnSubLoad" type="button" class="btn-suite">📂 Cargar</button>
+        <button id="btnSubSave" type="button" class="btn-suite">💾 JSON</button>
+        <button id="btnCloudExplore" type="button" class="btn-suite">🌐 Nube</button>
+        <button id="btnCloudSave" type="button" class="btn-suite" style="border-color:var(--primary);color:var(--primary);">☁️ Compartir</button>
+        <button id="modeToggleBtn" type="button" class="btn-suite btn-primary font-extrabold"><span id="modeToggleText">⚙️ Modo Configuración</span></button>
+      </div>
+    </nav>
+
+    <main class="flex-1 p-3 sm:p-6 max-w-7xl w-full mx-auto flex items-center justify-center">
+      <div id="soundGrid" class="w-full grid gap-3 sm:gap-5"></div>
+    </main>
+
+    <footer class="py-2 text-center text-[11px]" style="background-color:var(--bg-header);color:var(--text-muted);border-top:1px solid var(--border-color);">
+      Kit de Aula • Autoguardado local offline • Akai LPD8 y Makey Makey
+    </footer>
+  </div>
+
+  <!-- BOTÓN FLOTANTE PARA SALIR DE PANTALLA COMPLETA -->
+  <button id="btnExitFullscreenFloating" type="button" class="btn-suite shadow-xl items-center gap-1.5" style="background-color: rgba(15,23,42,0.88); border-color: var(--primary); color: var(--text-main);">
+    <i class="fa-solid fa-compress"></i>
+    <span class="text-xs font-bold">Salir</span>
+  </button>
+
+  <!-- MODAL MENSAJES -->
+  <div id="messageModal" class="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
+    <div class="suite-card rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl" style="border:2px solid var(--primary);">
+      <p id="modalMessage" class="text-sm font-bold whitespace-pre-line break-words" style="color:var(--text-main);"></p>
+      <button id="btnCloseModal" type="button" class="btn-suite btn-primary w-full justify-center py-2">Entendido</button>
+    </div>
+  </div>
+
+  <!-- MODAL SUBIR A SUPABASE -->
+  <div id="cloudUploadModal" class="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
+    <div class="suite-card rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl" style="border:2px solid var(--primary);">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+        <h2 class="text-lg font-extrabold" style="color:var(--text-main);">☁️ Compartir en la nube</h2>
+        <button id="btnCloseUploadModal" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+      </div>
+      <div class="space-y-3 text-left text-sm">
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color:var(--text-muted);">Título</label>
+          <input id="cloudTitleInput" type="text" class="suite-input w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej: Sonidos de la granja">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color:var(--text-muted);">Autor</label>
+          <input id="cloudAuthorInput" type="text" class="suite-input w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej: Profe Ana">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color:var(--text-muted);">Visibilidad</label>
+          <select id="cloudVisibilitySelect" class="suite-select w-full rounded-lg px-3 py-2 text-sm">
+            <option value="unlisted">Oculta (solo con enlace)</option>
+            <option value="public">Pública (visible en Explorar)</option>
+          </select>
+        </div>
+        <div class="p-2.5 rounded-lg text-xs flex items-center justify-between gap-2" style="background:#0f172a;border:1px solid #334155;">
+          <div>
+            <span style="color:var(--text-muted);">Peso estimado: </span>
+            <span id="cloudSizeInfo" class="font-bold" style="color:#34d399;">0.00 MB / 15 MB</span>
+          </div>
+          <button id="btnCloudOptimize" type="button" class="btn-suite text-[11px] py-1 px-2" style="border-color:#fbbf24;color:#fde68a;">⚡ Optimizar</button>
+        </div>
+        <input id="cloudHoneypot" type="text" class="hidden" tabindex="-1" autocomplete="off">
+      </div>
+      <div id="cloudUploadResult" class="hidden p-3 rounded-xl text-xs space-y-2" style="background:#0f172a;border:1px solid #334155;">
+        <p class="font-bold text-emerald-400">✓ ¡Botonera subida!</p>
+        <input id="cloudShareUrlInput" type="text" readonly class="suite-input w-full rounded-lg px-2 py-1 text-xs font-mono">
+        <button id="btnCopyShareUrl" type="button" class="btn-suite btn-primary w-full justify-center py-1.5 text-xs">Copiar enlace</button>
+      </div>
+      <div class="flex gap-2">
+        <button id="btnCancelUploadModal" type="button" class="btn-suite flex-1 justify-center">Cancelar</button>
+        <button id="btnConfirmUpload" type="button" class="btn-suite btn-primary flex-1 justify-center font-extrabold">Subir ahora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXPLORAR NUBE -->
+  <div id="cloudExploreModal" class="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
+    <div class="suite-card rounded-2xl p-6 max-w-2xl w-full max-h-[85vh] flex flex-col gap-4 shadow-2xl" style="border:2px solid var(--primary);">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+        <h2 class="text-lg font-extrabold" style="color:var(--text-main);">🌐 Explorar botoneras</h2>
+        <button id="btnCloseExploreModal" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="cloudSearchInput" type="text" class="suite-input flex-1 rounded-lg px-3 py-2 text-sm" placeholder="Buscar por título...">
+        <button id="btnCloudSearch" type="button" class="btn-suite btn-primary">Buscar</button>
+      </div>
+      <div id="cloudBoardsList" class="flex-1 overflow-y-auto space-y-2 min-h-[160px]"></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const MAKEY_KEYS = [
+        {key:'ArrowUp',label:'↑ Arriba'},{key:'ArrowDown',label:'↓ Abajo'},{key:'ArrowLeft',label:'← Izquierda'},
+        {key:'ArrowRight',label:'→ Derecha'},{key:'Space',label:'Espacio'},{key:'Enter',label:'Enter'},
+        {key:'w',label:'Tecla W'},{key:'a',label:'Tecla A'},{key:'s',label:'Tecla S'},
+        {key:'d',label:'Tecla D'},{key:'f',label:'Tecla F'},{key:'g',label:'Tecla G'}
+      ];
+      const COLORS = ['#f87171','#fb923c','#facc15','#4ade80','#2dd4bf','#38bdf8','#60a5fa','#c084fc','#f472b6','#a3e635','#a855f7','#fbbf24'];
+      const DB_NAME = 'KitDeAula_Soundboard', STORE_NAME = 'sessions', SESSION_KEY = 'last_session';
+      const MAX_CLOUD_BYTES = 15 * 1024 * 1024;
+      let audioCtx = null, activeSource = null, cachedLastSession = null, hasUnsavedExport = false, autosaveTimer = null;
+
+      function openDB() {
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) return rej(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains(STORE_NAME)) e.target.result.createObjectStore(STORE_NAME); };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      }
+      async function saveSessionToDB(state) {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const payload = { appType:'soundboard-simple', title:state.title||'Botonera sin título', author:state.author||'Docente', license:state.license||'CC BY-NC-SA 4.0', buttonCount:state.buttonCount, masterVolume:state.masterVolume, buttons:state.buttons, savedAt:Date.now() };
+          tx.objectStore(STORE_NAME).put(payload, SESSION_KEY);
+          await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+          cachedLastSession = payload;
+          updateAutosaveBadge('Autoguardado ✓', '#34d399');
+        } catch (e) { updateAutosaveBadge('Error al autoguardar', '#f87171'); }
+      }
+      async function loadSessionFromDB() {
+        try {
+          const db = await openDB();
+          const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(SESSION_KEY);
+          return await new Promise((res, rej) => { req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error); });
+        } catch (e) { return null; }
+      }
+      function updateAutosaveBadge(text, color) {
+        const t = document.getElementById('autosaveText'), b = document.getElementById('autosaveBadge');
+        if (t) t.innerText = text;
+        if (b && color) b.style.color = color;
+      }
+      function getBoardSizeBytes() {
+        try {
+          return new Blob([JSON.stringify(window.appState)]).size;
+        } catch (e) {
+          return JSON.stringify(window.appState).length;
+        }
+      }
+      function updateSizeBadge() {
+        const bytes = getBoardSizeBytes();
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        const color = bytes > MAX_CLOUD_BYTES ? '#f87171' : bytes > MAX_CLOUD_BYTES * 0.8 ? '#fbbf24' : '#34d399';
+        const txt = document.getElementById('boardSizeText');
+        const badge = document.getElementById('boardSizeBadge');
+        const info = document.getElementById('cloudSizeInfo');
+        if (txt) txt.innerText = `${mb} MB`;
+        if (badge) badge.style.color = color;
+        if (info) { info.innerText = `${mb} MB / 15 MB`; info.style.color = color; }
+      }
+      function scheduleAutosave(dirty = true) {
+        if (dirty) hasUnsavedExport = true;
+        updateSizeBadge();
+        updateAutosaveBadge('Guardando...', '#fbbf24');
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => saveSessionToDB(window.appState), 400);
+      }
+      async function checkResumeSession() {
+        const saved = await loadSessionFromDB();
+        const box = document.getElementById('resumeSessionBox'), meta = document.getElementById('resumeSessionMeta');
+        if (saved && Array.isArray(saved.buttons) && saved.buttons.length) {
+          cachedLastSession = saved;
+          if (box) box.classList.remove('hidden');
+          if (meta) meta.innerText = `${saved.buttons.length} botones • ${saved.buttons.filter(b => b.audioSrc).length} con audio`;
+        } else { cachedLastSession = null; if (box) box.classList.add('hidden'); }
+      }
+      window.addEventListener('beforeunload', e => { if (hasUnsavedExport) { e.preventDefault(); e.returnValue = ''; } });
+
+      function getAudioContext() {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      function escapeHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function showMessageModal(msg) {
+        const m = document.getElementById('messageModal'), t = document.getElementById('modalMessage');
+        if (m && t) { t.innerText = msg; m.classList.remove('hidden'); }
+      }
+      function closeModal() { const m = document.getElementById('messageModal'); if (m) m.classList.add('hidden'); }
+      function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(()=>{});
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(()=>{});
+        }
+      }
+      document.addEventListener('fullscreenchange', () => {
+        const isFS = !!document.fullscreenElement;
+        document.body.classList.toggle('is-fullscreen', isFS);
+        if (isFS && window.appState.isConfigMode) {
+          window.appState.isConfigMode = false;
+          updateModeButtonUI();
+          renderGrid();
+        }
+      });
+
+      // Compresión agresiva de imágenes (JPEG máx 480px)
+      function compressImageFile(file, maxSize = 480, quality = 0.7) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      // Compresión automática de audio: mono, 16 kHz, máx. 15 s -> WAV 16-bit liviano
+      async function compressAudioFile(file, maxSeconds = 15, targetSampleRate = 16000) {
+        const arrayBuf = await file.arrayBuffer();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw new Error('AudioContext no disponible');
+        const tempCtx = new AC();
+        let decoded;
+        try {
+          decoded = await tempCtx.decodeAudioData(arrayBuf.slice(0));
+        } finally {
+          if (tempCtx.close) tempCtx.close().catch(()=>{});
+        }
+
+        const duration = Math.min(decoded.duration, maxSeconds);
+        const frameCount = Math.max(1, Math.floor(duration * targetSampleRate));
+        const offline = new OfflineAudioContext(1, frameCount, targetSampleRate);
+        const source = offline.createBufferSource();
+        source.buffer = decoded;
+        source.connect(offline.destination);
+        source.start(0);
+        const rendered = await offline.startRendering();
+
+        const samples = rendered.getChannelData(0);
+        const wavBuffer = encodeMonoWav16(samples, targetSampleRate);
+        const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+        const wasTrimmed = decoded.duration > maxSeconds;
+
+        // Si el archivo original ya era más liviano (ej. MP3 corto) y no se recortó, conservar el original
+        if (!wasTrimmed && file.size <= wavBlob.size) {
+          return new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = e => resolve({ dataUrl: e.target.result, sizeBytes: file.size, trimmed: false, compressed: false });
+            r.onerror = reject;
+            r.readAsDataURL(file);
+          });
+        }
+
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = e => resolve({ dataUrl: e.target.result, sizeBytes: wavBlob.size, trimmed: wasTrimmed, compressed: true });
+          r.onerror = reject;
+          r.readAsDataURL(wavBlob);
+        });
+      }
+
+      function encodeMonoWav16(samples, sampleRate) {
+        const buffer = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(buffer);
+        const writeStr = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, samples.length * 2, true);
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++, offset += 2) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+        return buffer;
+      }
+
+      // Optimizar botonera ya cargada (desde JSON o sesión guardada)
+      async function compressDataUrl(dataUrl, type) {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], type === 'image' ? 'img.jpg' : 'audio.bin', { type: blob.type });
+        if (type === 'image') return await compressImageFile(file, 480, 0.7);
+        const audioRes = await compressAudioFile(file, 15, 16000);
+        return audioRes.dataUrl;
+      }
+
+      async function optimizeCurrentBoard(silent = false) {
+        if (!window.appState || !Array.isArray(window.appState.buttons)) return;
+        const beforeBytes = getBoardSizeBytes();
+        const btnTop = document.getElementById('btnOptimizeBoard');
+        const btnCloud = document.getElementById('btnCloudOptimize');
+        if (btnTop) { btnTop.disabled = true; btnTop.innerText = '⏳ Optimizando...'; }
+        if (btnCloud) { btnCloud.disabled = true; btnCloud.innerText = '⏳...'; }
+        updateAutosaveBadge('Optimizando botonera...', '#fbbf24');
+
+        for (let i = 0; i < window.appState.buttons.length; i++) {
+          const b = window.appState.buttons[i];
+          if (b.imageSrc && b.imageSrc.startsWith('data:')) {
+            try { b.imageSrc = await compressDataUrl(b.imageSrc, 'image'); } catch (e) {}
+          }
+          if (b.audioSrc && b.audioSrc.startsWith('data:')) {
+            try { b.audioSrc = await compressDataUrl(b.audioSrc, 'audio'); } catch (e) {}
+          }
+        }
+
+        renderGrid();
+        updateSizeBadge();
+        scheduleAutosave(true);
+        if (btnTop) { btnTop.disabled = false; btnTop.innerText = '⚡ Optimizar'; }
+        if (btnCloud) { btnCloud.disabled = false; btnCloud.innerText = '⚡ Optimizar'; }
+
+        const beforeMb = (beforeBytes / (1024 * 1024)).toFixed(2);
+        const afterMb = (getBoardSizeBytes() / (1024 * 1024)).toFixed(2);
+        if (!silent) {
+          showMessageModal(`¡Botonera optimizada!\nAntes: ${beforeMb} MB\nAhora: ${afterMb} MB / 15 MB`);
+        }
+      }
+
+      window.appState = { appType:'soundboard-simple', title:'Botonera sin título', author:'Docente', license:'CC BY-NC-SA 4.0', isConfigMode:false, buttonCount:8, masterVolume:1.0, buttons:[] };
+      function initDefaultState(count) {
+        window.appState.buttonCount = count;
+        window.appState.buttons = Array.from({length:count}, (_, i) => ({
+          id:i, title:`Sonido ${i+1}`, audioSrc:'', imageSrc:'', color:COLORS[i%COLORS.length], keyBinding:MAKEY_KEYS[i%MAKEY_KEYS.length].key
+        }));
+      }
+      function updateModeButtonUI() {
+        const btn = document.getElementById('modeToggleBtn'), txt = document.getElementById('modeToggleText');
+        if (!btn || !txt) return;
+        if (window.appState.isConfigMode) {
+          btn.style.backgroundColor = '#34d399'; btn.style.borderColor = '#34d399'; btn.style.color = '#0f172a';
+          txt.innerText = '▶ Volver a Modo Uso';
+        } else {
+          btn.style.backgroundColor = ''; btn.style.borderColor = ''; btn.style.color = '';
+          txt.innerText = '⚙️ Modo Configuración';
+        }
+      }
+      function showAppContainer() {
+        document.getElementById('welcomeScreen')?.classList.add('hidden');
+        document.getElementById('appContainer')?.classList.remove('hidden');
+        updateModeButtonUI(); updateSizeBadge(); renderGrid(); initWebMIDI();
+      }
+      function openCreateBoard() {
+        initDefaultState(window.appState.buttonCount || 8);
+        window.appState.isConfigMode = true; hasUnsavedExport = false;
+        const sel = document.getElementById('buttonCountSelect'); if (sel) sel.value = window.appState.buttonCount;
+        showAppContainer(); scheduleAutosave(false);
+      }
+      function resumeLastSession() {
+        if (cachedLastSession) { loadProjectObject(cachedLastSession, true); hasUnsavedExport = false; updateAutosaveBadge('Sesión restaurada ✓', '#34d399'); }
+      }
+      function returnToWelcome() {
+        stopAllSounds();
+        document.getElementById('appContainer')?.classList.add('hidden');
+        document.getElementById('welcomeScreen')?.classList.remove('hidden');
+        checkResumeSession();
+      }
+      function changeButtonCount(val) {
+        const count = parseInt(val, 10); window.appState.buttonCount = count;
+        while (window.appState.buttons.length < count) {
+          const i = window.appState.buttons.length;
+          window.appState.buttons.push({id:i,title:`Sonido ${i+1}`,audioSrc:'',imageSrc:'',color:COLORS[i%COLORS.length],keyBinding:MAKEY_KEYS[i%MAKEY_KEYS.length].key});
+        }
+        window.appState.buttons = window.appState.buttons.slice(0, count);
+        renderGrid(); scheduleAutosave(true);
+      }
+      function renderGrid() {
+        const grid = document.getElementById('soundGrid'); if (!grid) return;
+        grid.innerHTML = '';
+        const c = window.appState.buttons.length;
+        grid.className = c<=4 ? 'w-full grid grid-cols-2 gap-4 max-w-4xl mx-auto' : c<=6 ? 'w-full grid grid-cols-3 gap-4 max-w-5xl mx-auto' : 'w-full grid grid-cols-4 gap-3 sm:gap-4 max-w-6xl mx-auto';
+        window.appState.buttons.forEach((btn, i) => {
+          const card = document.createElement('div');
+          const color = btn.color || COLORS[i%COLORS.length];
+          card.setAttribute('data-card-index', i);
+          card.className = `sound-card relative rounded-2xl overflow-hidden border-4 border-slate-900/20 shadow-xl flex flex-col h-64 sm:h-72 transition-all ${window.appState.isConfigMode?'ring-2 ring-sky-400/50':'hover:scale-[1.02] cursor-pointer'}`;
+          card.style.backgroundColor = color;
+          if (window.appState.isConfigMode) {
+            card.innerHTML = `<div class="p-3 flex-1 flex flex-col justify-between bg-slate-950/85 overflow-y-auto text-xs space-y-2">
+              <div class="flex items-center justify-between border-b border-slate-700 pb-1"><span class="font-bold" style="color:var(--primary)">Botón #${i+1}</span><input type="color" value="${color}" data-action="update-color" data-index="${i}" class="w-6 h-6 cursor-pointer bg-transparent border-0"></div>
+              <input type="text" value="${escapeHtml(btn.title)}" data-action="update-title" data-index="${i}" class="suite-input w-full rounded px-2 py-1 text-xs font-bold" placeholder="Título">
+              <select data-action="update-key" data-index="${i}" class="suite-select w-full rounded px-2 py-1 text-xs">${MAKEY_KEYS.map(k=>`<option value="${k.key}" ${btn.keyBinding===k.key?'selected':''}>${k.label}</option>`).join('')}</select>
+              <div class="grid grid-cols-2 gap-2">
+                ${btn.audioSrc ? `<button type="button" data-action="clear-audio" data-index="${i}" class="p-1.5 bg-red-600 text-white rounded-lg font-bold">✕ Audio</button>` : `<label class="p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-center text-slate-100 cursor-pointer font-bold">🎵 Audio<input type="file" accept="audio/*" class="hidden" data-action="upload-audio" data-index="${i}"></label>`}
+                ${btn.imageSrc ? `<button type="button" data-action="clear-image" data-index="${i}" class="p-1.5 bg-red-600 text-white rounded-lg font-bold">✕ Imagen</button>` : `<label class="p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-center text-slate-100 cursor-pointer font-bold">🖼️ Imagen<input type="file" accept="image/*" class="hidden" data-action="upload-image" data-index="${i}"></label>`}
+              </div>
+            </div>`;
+          } else {
+            const ko = MAKEY_KEYS.find(k=>k.key===btn.keyBinding), kt = ko ? ko.label : (btn.keyBinding||'');
+            card.innerHTML = btn.imageSrc
+              ? `<div class="w-full h-full flex flex-col pointer-events-none"><div class="h-2/3 p-2 flex items-center justify-center overflow-hidden"><img src="${btn.imageSrc}" class="w-full h-full object-contain rounded-xl"></div><div class="h-1/3 p-2 flex flex-col justify-between items-center text-center"><span class="text-lg font-extrabold text-slate-950 truncate w-full text-stroke-light">${escapeHtml(btn.title)}</span><span class="text-[10px] bg-black/15 text-slate-950 px-3 py-0.5 rounded-full font-extrabold">${kt?kt+' • ':''}Pad ${i+1}</span></div></div>`
+              : `<div class="w-full h-full p-4 flex flex-col justify-center items-center text-center gap-2 pointer-events-none"><span class="text-2xl font-extrabold text-slate-950 text-stroke-light">${escapeHtml(btn.title)}</span><span class="text-xs bg-black/15 text-slate-950 px-3 py-0.5 rounded-full font-extrabold">${kt?kt+' • ':''}Pad ${i+1}</span></div>`;
+          }
+          grid.appendChild(card);
+        });
+      }
+      function stopAllSounds() { if (activeSource) { try { activeSource.stop(); activeSource.disconnect(); } catch(e){} activeSource = null; } }
+      function playSound(i) {
+        const btn = window.appState.buttons[i];
+        if (!btn || !btn.audioSrc) { if (!window.appState.isConfigMode) showMessageModal(`El botón "${btn?btn.title:'Sonido'}" no tiene audio cargado.`); return; }
+        const ctx = getAudioContext(); if (!ctx) return;
+        stopAllSounds();
+        const bin = atob(btn.audioSrc.split(',')[1]), bytes = new Uint8Array(bin.length);
+        for (let j=0; j<bin.length; j++) bytes[j] = bin.charCodeAt(j);
+        ctx.decodeAudioData(bytes.buffer, buf => {
+          activeSource = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          activeSource.buffer = buf; gain.gain.value = window.appState.masterVolume;
+          activeSource.connect(gain); gain.connect(ctx.destination); activeSource.start(0);
+          const card = document.querySelector(`[data-card-index="${i}"]`);
+          if (card) { card.classList.add('scale-95','brightness-125'); setTimeout(()=>card.classList.remove('scale-95','brightness-125'), 120); }
+        });
+      }
+      async function loadProjectObject(data, silent) {
+        if (!data || !Array.isArray(data.buttons)) return showMessageModal('Formato JSON inválido.');
+        window.appState = { appType:'soundboard-simple', title:data.title||'Botonera sin título', author:data.author||'Docente', license:data.license||'CC BY-NC-SA 4.0', isConfigMode:false, buttonCount:data.buttonCount||data.buttons.length, masterVolume:typeof data.masterVolume==='number'?data.masterVolume:1, buttons:data.buttons };
+        const sel = document.getElementById('buttonCountSelect'); if (sel) sel.value = window.appState.buttonCount;
+        const sl = document.getElementById('masterVolume'); if (sl) sl.value = window.appState.masterVolume;
+        const vt = document.getElementById('volumeValue'); if (vt) vt.innerText = `${Math.round(window.appState.masterVolume*100)}%`;
+        hasUnsavedExport = false;
+        showAppContainer();
+        saveSessionToDB(window.appState);
+
+        if (getBoardSizeBytes() > MAX_CLOUD_BYTES) {
+          await optimizeCurrentBoard(true);
+          if (!silent) {
+            const afterMb = (getBoardSizeBytes() / (1024 * 1024)).toFixed(2);
+            showMessageModal(`La botonera superaba los 15 MB y se optimizó automáticamente.\nNuevo peso estimado: ${afterMb} MB / 15 MB`);
+          }
+          return;
+        }
+        if (!silent) showMessageModal('¡Botonera cargada correctamente!');
+      }
+      function triggerJSONImport() { const fi = document.getElementById('jsonFileInput'); if (fi) { fi.value=''; fi.click(); } }
+      function exportJSON() {
+        const a = document.createElement('a');
+        a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(window.appState, null, 2));
+        a.download = `botonera_sonidos_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        hasUnsavedExport = false; saveSessionToDB(window.appState); updateAutosaveBadge('JSON exportado ✓', '#38bdf8');
+      }
+
+      function cloudMsg(res) {
+        if (!res) return 'Error desconocido.';
+        if (res.reason==='not_configured') return 'Completá SUPABASE_URL y SUPABASE_ANON_KEY en shared/supabase-cloud.js.';
+        if (res.reason==='offline') return 'Sin conexión a internet.';
+        if (res.reason==='not_found') return 'No se encontró la botonera.';
+        return res.error || 'Error en la nube.';
+      }
+      function openCloudUploadModal() {
+        if (!window.SuiteCloud || !window.SuiteCloud.isConfigured()) return showMessageModal(cloudMsg({reason:'not_configured'}));
+        updateSizeBadge();
+        document.getElementById('cloudTitleInput').value = window.appState.title || 'Botonera sin título';
+        document.getElementById('cloudAuthorInput').value = window.appState.author || 'Docente';
+        document.getElementById('cloudUploadResult').classList.add('hidden');
+        document.getElementById('cloudUploadModal').classList.remove('hidden');
+      }
+      async function confirmCloudUpload() {
+        const btn = document.getElementById('btnConfirmUpload');
+        if (getBoardSizeBytes() > MAX_CLOUD_BYTES) {
+          btn.disabled = true; btn.innerText = 'Optimizando...';
+          await optimizeCurrentBoard(true);
+          btn.disabled = false; btn.innerText = 'Subir ahora';
+        }
+        if (getBoardSizeBytes() > MAX_CLOUD_BYTES) {
+          return showMessageModal('Incluso optimizada, esta botonera supera el límite de 15 MB. Probá quitar alguno de los audios más largos.');
+        }
+        window.appState.title = document.getElementById('cloudTitleInput').value.trim() || 'Botonera sin título';
+        window.appState.author = document.getElementById('cloudAuthorInput').value.trim() || 'Docente';
+        saveSessionToDB(window.appState);
+        btn.disabled = true; btn.innerText = 'Subiendo...';
+        const res = await window.SuiteCloud.uploadBoard(window.appState, document.getElementById('cloudVisibilitySelect').value, document.getElementById('cloudHoneypot').value);
+        btn.disabled = false; btn.innerText = 'Subir ahora';
+        if (!res.ok) return showMessageModal(cloudMsg(res));
+        document.getElementById('cloudShareUrlInput').value = res.shareUrl;
+        document.getElementById('cloudUploadResult').classList.remove('hidden');
+        hasUnsavedExport = false; updateAutosaveBadge('En la nube ✓', '#38bdf8');
+      }
+      function openCloudExploreModal() {
+        if (!window.SuiteCloud || !window.SuiteCloud.isConfigured()) return showMessageModal(cloudMsg({reason:'not_configured'}));
+        document.getElementById('cloudExploreModal').classList.remove('hidden');
+        fetchCloudBoards('');
+      }
+      async function fetchCloudBoards(q) {
+        const list = document.getElementById('cloudBoardsList');
+        list.innerHTML = '<p class="text-xs text-center py-6">Buscando...</p>';
+        const res = await window.SuiteCloud.listPublicBoards(q);
+        if (!res.ok) { list.innerHTML = `<p class="text-xs text-center py-6 text-amber-300">${escapeHtml(cloudMsg(res))}</p>`; return; }
+        if (!res.items.length) { list.innerHTML = '<p class="text-xs text-center py-6">No se encontraron botoneras públicas.</p>'; return; }
+        list.innerHTML = res.items.map(it => `<div class="p-3 rounded-xl flex items-center justify-between gap-3" style="background:#0f172a;border:1px solid #334155;"><div><div class="font-bold text-sm" style="color:var(--text-main);">${escapeHtml(it.title)}</div><div class="text-[11px] text-slate-400">${escapeHtml(it.author||'Docente')} • ${it.button_count||0} botones</div></div><button type="button" data-action="load-cloud-board" data-board-id="${escapeHtml(it.id)}" class="btn-suite btn-primary text-xs">Abrir</button></div>`).join('');
+      }
+      async function loadBoardFromCloud(id) {
+        const res = await window.SuiteCloud.loadBoardById(id);
+        if (!res.ok) return showMessageModal(cloudMsg(res));
+        document.getElementById('cloudExploreModal').classList.add('hidden');
+        loadProjectObject(res.board, false);
+      }
+
+      function initWebMIDI() {
+        if (!navigator.requestMIDIAccess) return;
+        navigator.requestMIDIAccess().then(midi => {
+          const dot = document.getElementById('midiStatusDot'), txt = document.getElementById('midiStatusText');
+          const onMsg = msg => {
+            const [st, note, vel] = msg.data;
+            if (st>=144 && st<=159 && vel>0 && !window.appState.isConfigMode) {
+              getAudioContext();
+              const idx = note>=36&&note<=43 ? note-36 : note>=60&&note<=67 ? note-60 : note%8;
+              if (idx < window.appState.buttons.length) playSound(idx);
+            }
+          };
+          let n = 0; for (const inp of midi.inputs.values()) { inp.onmidimessage = onMsg; n++; }
+          if (dot && txt) { dot.className = n ? 'w-2 h-2 rounded-full bg-emerald-400 inline-block' : 'w-2 h-2 rounded-full bg-slate-500 inline-block'; txt.innerText = n ? 'AKAI LPD8 Listo' : 'Conecta MIDI USB'; }
+        }).catch(()=>{});
+      }
+
+      window.__sbLoad = () => { getAudioContext(); triggerJSONImport(); };
+      window.__sbCreate = () => { getAudioContext(); openCreateBoard(); };
+      window.__sbResume = () => { getAudioContext(); resumeLastSession(); };
+      window.__sbOpenCloudExplore = () => openCloudExploreModal();
+
+      document.addEventListener('click', e => {
+        const t = e.target.closest('button, a, [data-action]') || e.target, id = t.id, act = t.getAttribute('data-action'), idx = parseInt(t.getAttribute('data-index'), 10);
+        if (id==='btnOptimizeBoard' || id==='btnCloudOptimize') return optimizeCurrentBoard(false);
+        if (id==='btnSubLoad') return window.__sbLoad();
+        if (id==='btnSubSave') return exportJSON();
+        if (id==='btnCloudExplore') return openCloudExploreModal();
+        if (id==='btnCloudSave') return openCloudUploadModal();
+        if (id==='btnCloseUploadModal' || id==='btnCancelUploadModal') return document.getElementById('cloudUploadModal').classList.add('hidden');
+        if (id==='btnConfirmUpload') return confirmCloudUpload();
+        if (id==='btnCopyShareUrl') { navigator.clipboard.writeText(document.getElementById('cloudShareUrlInput').value); t.innerText='¡Copiado!'; return; }
+        if (id==='btnCloseExploreModal') return document.getElementById('cloudExploreModal').classList.add('hidden');
+        if (id==='btnCloudSearch') return fetchCloudBoards(document.getElementById('cloudSearchInput').value);
+        if (id==='btnStopAudio') return stopAllSounds();
+        if (id==='btnFullscreen' || id==='btnExitFullscreenFloating') return toggleFullScreen();
+        if (id==='btnReturnMenu') return returnToWelcome();
+        if (id==='modeToggleBtn') { window.appState.isConfigMode = !window.appState.isConfigMode; updateModeButtonUI(); return renderGrid(); }
+        if (id==='btnCloseModal') return closeModal();
+        if (act==='load-cloud-board') return loadBoardFromCloud(t.getAttribute('data-board-id'));
+        if (act==='clear-audio') { window.appState.buttons[idx].audioSrc=''; renderGrid(); return scheduleAutosave(true); }
+        if (act==='clear-image') { window.appState.buttons[idx].imageSrc=''; renderGrid(); return scheduleAutosave(true); }
+        const card = t.closest('.sound-card');
+        if (card && !window.appState.isConfigMode) { getAudioContext(); playSound(parseInt(card.getAttribute('data-card-index'), 10)); }
+      });
+
+      document.addEventListener('change', e => {
+        const t = e.target, act = t.getAttribute('data-action'), idx = parseInt(t.getAttribute('data-index'), 10);
+        if (t.id==='buttonCountSelect') return changeButtonCount(t.value);
+        if (t.id==='jsonFileInput' && t.files[0]) {
+          const r = new FileReader();
+          r.onload = ev => { try { loadProjectObject(JSON.parse(ev.target.result), false); } catch { showMessageModal('Error al leer JSON.'); } };
+          return r.readAsText(t.files[0]);
+        }
+        if (act==='update-color') { window.appState.buttons[idx].color=t.value; renderGrid(); scheduleAutosave(true); }
+        if (act==='update-key') { window.appState.buttons[idx].keyBinding=t.value; scheduleAutosave(true); }
+        if (act==='upload-image' && t.files[0]) {
+          compressImageFile(t.files[0]).then(dataUrl => {
+            window.appState.buttons[idx].imageSrc = dataUrl;
+            renderGrid();
+            scheduleAutosave(true);
+          }).catch(() => showMessageModal('No se pudo procesar la imagen.'));
+          return;
+        }
+        if (act==='upload-audio' && t.files[0]) {
+          const file = t.files[0];
+          updateAutosaveBadge('Optimizando audio...', '#fbbf24');
+          compressAudioFile(file, 15, 16000).then(result => {
+            window.appState.buttons[idx].audioSrc = result.dataUrl;
+            renderGrid();
+            scheduleAutosave(true);
+            if (result.trimmed) {
+              showMessageModal('El audio duraba más de 15 segundos y se optimizó automáticamente (mono, 16 kHz, 15 s) para que puedas compartir botoneras de 8 a 12 botones sin pasar de 15 MB.');
+            }
+          }).catch(() => {
+            const r = new FileReader();
+            r.onload = ev => {
+              window.appState.buttons[idx].audioSrc = ev.target.result;
+              renderGrid();
+              scheduleAutosave(true);
+            };
+            r.readAsDataURL(file);
+          });
+          return;
+        }
+      });
+
+      document.addEventListener('input', e => {
+        const t = e.target;
+        if (t.id==='masterVolume') { window.appState.masterVolume=parseFloat(t.value); document.getElementById('volumeValue').innerText=`${Math.round(window.appState.masterVolume*100)}%`; return scheduleAutosave(true); }
+        if (t.getAttribute('data-action')==='update-title') { window.appState.buttons[parseInt(t.getAttribute('data-index'),10)].title=t.value; scheduleAutosave(true); }
+      });
+
+      window.addEventListener('keydown', e => {
+        if (['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const k = e.key===' ' ? 'Space' : e.key;
+        const idx = window.appState.buttons.findIndex(b => b.keyBinding.toLowerCase() === k.toLowerCase());
+        if (idx !== -1 && !window.appState.isConfigMode) { e.preventDefault(); playSound(idx); }
+      });
+
+      initDefaultState(8);
+      checkResumeSession();
+      const urlId = new URLSearchParams(window.location.search).get('b');
+      if (urlId && window.SuiteCloud && window.SuiteCloud.isConfigured()) loadBoardFromCloud(urlId);
+    })();
+  </script>
+</body>
+</html>

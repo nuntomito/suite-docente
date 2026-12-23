@@ -1,0 +1,10 @@
+{
+  "id": "soundboard-simple",
+  "name": "Botonera de Sonidos",
+  "shortName": "Sonidos",
+  "description": "Disparador instantáneo de efectos y música mediante teclado, pantalla táctil, Makey Makey o Akai LPD8.",
+  "icon": "🎛️",
+  "accentColor": "#38bdf8",
+  "appTypes": ["soundboard-simple"],
+  "order": 1
+}

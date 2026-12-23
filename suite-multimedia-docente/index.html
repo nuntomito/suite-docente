@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kit de Aula</title>
+  <meta name="theme-color" content="#0F1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kit de Aula" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/kit-docente-192.png" />
+  <link rel="apple-touch-icon" href="./icons/kit-docente-192.png" />
+  <link rel="stylesheet" href="./shared/suite-theme.css" />
+
+  <style>
+    /* Tema oscuro de alto contraste (ideal para aulas muy iluminadas) */
+    :root {
+      --bg-page: #0F1115;
+      --bg-surface: #1A1D24;
+      --bg-subtle: #252A34;
+      --border-color: #323846;
+      --text-main: #F3F4F6;
+      --text-muted: #B8C0CC;
+      --primary: #F27D32;
+      --primary-hover: #FF914D;
+      --primary-soft: rgba(242, 125, 50, 0.16);
+      --secondary: #2FA8A4;
+      --secondary-hover: #3EC2BD;
+      --accent-coffee: #8C6244;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .suite-topbar {
+      background: #14171D;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .suite-brand span {
+      color: var(--text-main);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-subtle);
+      color: #FFFFFF;
+    }
+
+    .btn-download {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px dashed var(--border-color);
+      cursor: not-allowed;
+      opacity: 0.85;
+      font-size: 0.9rem;
+    }
+
+    .launcher-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .hero-logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      object-fit: cover;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.9rem, 4.5vw, 2.5rem);
+      color: var(--text-main);
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 600px;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px;
+      margin-bottom: 24px;
+    }
+
+    .app-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 24px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-3px);
+      border-color: #4A5366;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .app-header img {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border-color);
+    }
+
+    .app-header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+      color: var(--text-main);
+    }
+
+    .app-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .app-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+      flex-grow: 1;
+    }
+
+    .app-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .suite-download-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    .suite-download-card h3 {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+      color: var(--text-main);
+    }
+
+    .suite-download-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--primary-soft);
+      border: 1px solid rgba(242, 125, 50, 0.45);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      color: var(--text-main);
+    }
+
+    .install-banner.visible {
+      display: flex;
+    }
+
+    .support-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .support-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 18px;
+    }
+
+    .support-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .support-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      flex-grow: 1;
+    }
+
+    .btn-coffee {
+      background: var(--accent-coffee);
+      color: #FFFFFF;
+    }
+
+    .btn-coffee:hover {
+      background: #A07250;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="suite-topbar">
+    <a href="./index.html" class="suite-brand">
+      <img src="./icons/kit-docente-192.png" alt="Logo Kit de Aula" />
+      <span>Kit de Aula</span>
+    </a>
+    <span id="net-status-badge" class="net-badge online">● En línea</span>
+  </header>
+
+  <main class="launcher-container">
+
+    <section class="hero">
+      <img src="./icons/kit-docente.png" alt="Kit de Aula" class="hero-logo" />
+      <h1>Kit de Aula</h1>
+      <p>Para usar en cualquier dispositivo</p>
+    </section>
+
+    <!-- Banner de instalación automática (Android / Chrome) -->
+    <div id="android-install-banner" class="install-banner">
+      <div>
+        <strong>Instalá Kit de Aula en tu dispositivo</strong>
+        <div style="font-size:0.9rem; color: var(--text-muted);">Usalo a pantalla completa y sin conexión a internet.</div>
+      </div>
+      <button id="btn-install-pwa" class="btn btn-primary">Instalar ahora</button>
+    </div>
+
+    <!-- Banner guía para iOS Safari (iPhone / iPad) -->
+    <div id="ios-install-banner" class="install-banner">
+      <div>
+        <strong>¿Usás iPhone o iPad? Instalalo en 2 pasos:</strong>
+        <div style="font-size:0.9rem; color: var(--text-muted);">
+          1) Tocá el botón <strong>Compartir</strong> (cuadradito con flecha hacia arriba).<br />
+          2) Elegí <strong>"Agregar a inicio"</strong>.
+        </div>
+      </div>
+      <button id="btn-close-ios-banner" class="btn btn-outline">Entendido</button>
+    </div>
+
+    <!-- Las 2 herramientas principales -->
+    <section class="apps-grid">
+      <article class="card app-card">
+        <div class="app-header">
+          <img src="./icons/soundboard-simple.png" alt="Icono Botonera Interactiva" />
+          <div>
+            <h2>Botonera Interactiva</h2>
+            <span class="app-badge">Sonidos • Videos • Imágenes</span>
+          </div>
+        </div>
+        <p>Dispará sonidos sobre videos o imágenes. Creando tus propios botones.</p>
+        <div class="app-card-actions">
+          <a href="./modules/Soundboard-simple/index.html" class="btn btn-primary btn-lg">Abrir Botonera</a>
+          <button type="button" class="btn btn-download" disabled title="El enlace de descarga se activará cuando subamos el instalador">
+            ⬇ Descargar para Windows (Próximamente)
+          </button>
+        </div>
+      </article>
+
+      <article class="card app-card">
+        <div class="app-header">
+          <img src="./icons/stop-motion-tool.png" alt="Icono Estudio Stop Motion" />
+          <div>
+            <h2>Estudio Stop Motion</h2>
+            <span class="app-badge">100% Local • Cámara y Galería</span>
+          </div>
+        </div>
+        <p>Creá animaciones cuadro a cuadro.</p>
+        <div class="app-card-actions">
+          <a href="./modules/stop-motion/index.html" class="btn btn-secondary btn-lg">Abrir Stop Motion</a>
+          <button type="button" class="btn btn-download" disabled title="El enlace de descarga se activará cuando subamos el instalador">
+            ⬇ Descargar para Windows (Próximamente)
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Descarga de la Suite completa -->
+    <section class="card suite-download-card">
+      <div>
+        <h3>💻 Descargar Kit de Aula completo (Windows)</h3>
+        <p>Instalador con las dos herramientas juntas para usar sin navegador ni internet.</p>
+      </div>
+      <button type="button" class="btn btn-download" disabled title="El enlace de descarga se activará cuando subamos el instalador">
+        ⬇ Descargar Kit completo (Próximamente)
+      </button>
+    </section>
+
+    <!-- Sección exclusiva del Launcher: Feedback y Cafecito -->
+    <section class="support-bar">
+      <div class="card support-card">
+        <h3>☕ Invitame un Cafecito</h3>
+        <p>Esta Suite es gratuita y sin publicidad. Si te sirve en tus clases y querés apoyar su desarrollo, podés colaborar por transferencia.</p>
+        <a href="https://cafecito.app/suitedocente" target="_blank" rel="noopener noreferrer" class="btn btn-coffee">
+          Apoyar con un Cafecito
+        </a>
+      </div>
+
+      <div class="card support-card">
+        <h3>💬 Sugerencias y Feedback</h3>
+        <p>¿Encontraste un error o se te ocurre una mejora para el aula? Contanos qué dispositivo usás y qué te gustaría sumar.</p>
+        <a href="https://forms.gle/hWGLQJJ71vFNjgoB6" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          Enviar sugerencia
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Materiales educativos bajo licencia
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener noreferrer">
+          Creative Commons CC BY-NC-SA 4.0
+        </a>
+        (atribución, uso no comercial, compartir igual).
+      </p>
+      <p>Kit de Aula • Versión V1.1 • Funciona sin internet después de la primera visita.</p>
+    </footer>
+
+  </main>
+
+  <script src="./shared/suite-bridge.js"></script>
+  <script>
+    (function () {
+      // 1. Activar insignia Online/Offline y Service Worker (solo en web, omite Electron)
+      SuiteBridge.bindNetworkBadge('net-status-badge');
+      SuiteBridge.registerServiceWorker('./sw.js');
+
+      // 2. Cartel de instalación para Android / Chrome
+      let deferredPrompt = null;
+      const androidBanner = document.getElementById('android-install-banner');
+      const installBtn = document.getElementById('btn-install-pwa');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        androidBanner.classList.add('visible');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        androidBanner.classList.remove('visible');
+      });
+
+      // 3. Guía para iOS Safari (solo si no está instalada y no fue cerrada antes)
+      const iosBanner = document.getElementById('ios-install-banner');
+      const closeIosBtn = document.getElementById('btn-close-ios-banner');
+
+      if (SuiteBridge.isIOSSafariNotInstalled() && !sessionStorage.getItem('hideIosBanner')) {
+        iosBanner.classList.add('visible');
+      }
+
+      closeIosBtn.addEventListener('click', () => {
+        iosBanner.classList.remove('visible');
+        sessionStorage.setItem('hideIosBanner', '1');
+      });
+    })();
+  </script>
+</body>
+</html>
