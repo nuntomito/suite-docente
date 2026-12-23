@@ -1,25 +1,111 @@
-/* ==========================================================================
-   Suite Multimedia Docente - Cliente Nube (shared/supabase-cloud.js)
-   Funciona SIN usuario ni contraseña (Regla Innegociable #2)
-   ========================================================================== */
-
-(function (global) {
-  'use strict';
-
-  // 🔧 CONFIGURACIÓN DE SUPABASE
-  const CLOUD_CONFIG = {
-    SUPABASE_URL: 'https://ryaujzcxrdheppvfadxw.supabase.co',
-    SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ5YXVqemN4cmRoZXBwdmZhZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDU5NjksImV4cCI6MjExMjEyMTk2OX0.UxfnMY8CeGYRgfjAm06HVuOQyVsm8rqnSf73Ar_lVnI',
-    UPLOAD_FUNCTION: 'upload-board',
-    BUCKET_NAME: 'boards-bundles'
-  };
+/**
+ * shared/supabase-cloud.js
+ * Cliente nube para Suite Multimedia Docente (Kit de Aula)
+ * Adaptado a la tabla real: public.soundboards
+ */
+(function () {
+  const SUPABASE_URL = 'https://ryaujzcxrdheppvfadxw.supabase.co';
+  // ⚠️ REEMPLAZÁ ESTE VALOR por tu clave pública "anon" (Project Settings -> API en Supabase)
+  const SUPABASE_ANON_KEY = 'PEGAR_AQUI_TU_SUPABASE_ANON_KEY';
 
   function isConfigured() {
-    return Boolean(CLOUD_CONFIG.SUPABASE_URL && CLOUD_CONFIG.SUPABASE_ANON_KEY);
+    return Boolean(
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes('PEGAR_AQUI') &&
+      SUPABASE_URL.startsWith('http')
+    );
   }
 
-  // Listar botoneras públicas para el explorador/galería
-  async function listPublicBoards(searchText = '') {
+  function getHeaders(extra = {}) {
+    return {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      ...extra
+    };
+  }
+
+  function buildShareUrl(id) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('b', id);
+    return url.toString();
+  }
+
+  function mapRowToListItem(row) {
+    const btns = Array.isArray(row.buttons) ? row.buttons : [];
+    return {
+      id: row.id,
+      title: row.title || 'Botonera sin título',
+      author: row.owner_id || 'Docente',
+      visibility: row.visibility || 'public',
+      button_count: btns.length,
+      updated_at: row.updated_at || null
+    };
+  }
+
+  function mapRowToBoard(row) {
+    const btns = Array.isArray(row.buttons) ? row.buttons : [];
+    return {
+      appType: 'soundboard-simple',
+      id: row.id,
+      title: row.title || 'Botonera sin título',
+      author: row.owner_id || 'Docente',
+      visibility: row.visibility || 'public',
+      buttonCount: btns.length,
+      masterVolume: 1.0,
+      buttons: btns
+    };
+  }
+
+  async function uploadBoard(boardState, visibility = 'unlisted', honeypot = '') {
+    if (!isConfigured()) {
+      return { ok: false, reason: 'not_configured' };
+    }
+    if (!navigator.onLine) {
+      return { ok: false, reason: 'offline' };
+    }
+
+    try {
+      const endpoint = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/upload-board`;
+      const payload = {
+        board: {
+          title: boardState.title || 'Botonera sin título',
+          author: boardState.author || 'Docente',
+          buttons: Array.isArray(boardState.buttons) ? boardState.buttons : []
+        },
+        visibility: visibility === 'public' ? 'public' : 'unlisted',
+        honeypot: honeypot || ''
+      };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.id) {
+        return {
+          ok: false,
+          error: data.error || `HTTP ${res.status}`
+        };
+      }
+
+      return {
+        ok: true,
+        id: data.id,
+        shareUrl: buildShareUrl(data.id)
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to fetch'
+      };
+    }
+  }
+
+  async function listPublicBoards(searchQuery = '') {
     if (!isConfigured()) {
       return { ok: false, reason: 'not_configured', items: [] };
     }
@@ -27,28 +113,45 @@
       return { ok: false, reason: 'offline', items: [] };
     }
 
-    let url = `${CLOUD_CONFIG.SUPABASE_URL}/rest/v1/boards?visibility=eq.public&status=eq.active&order=created_at.desc&limit=50`;
-    if (searchText.trim()) {
-      const q = encodeURIComponent(`*${searchText.trim()}*`);
-      url += `&title=ilike.${q}`;
-    }
-
     try {
-      const res = await fetch(url, {
-        headers: {
-          apikey: CLOUD_CONFIG.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${CLOUD_CONFIG.SUPABASE_ANON_KEY}`
-        }
+      const base = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/soundboards`;
+      const params = new URLSearchParams({
+        visibility: 'eq.public',
+        order: 'updated_at.desc',
+        limit: '50'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const items = await res.json();
+
+      const q = String(searchQuery || '').trim();
+      if (q) {
+        params.set('title', `ilike.*${q}*`);
+      }
+
+      const res = await fetch(`${base}?${params.toString()}`, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        return {
+          ok: false,
+          error: errText || `HTTP ${res.status}`,
+          items: []
+        };
+      }
+
+      const rows = await res.json();
+      const items = Array.isArray(rows) ? rows.map(mapRowToListItem) : [];
       return { ok: true, items };
     } catch (err) {
-      return { ok: false, reason: 'error', error: err.message, items: [] };
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to fetch',
+        items: []
+      };
     }
   }
 
-  // Descargar una botonera completa usando su ID (?b=...)
   async function loadBoardById(boardId) {
     if (!isConfigured()) {
       return { ok: false, reason: 'not_configured' };
@@ -56,99 +159,44 @@
     if (!navigator.onLine) {
       return { ok: false, reason: 'offline' };
     }
-
-    try {
-      const metaRes = await fetch(
-        `${CLOUD_CONFIG.SUPABASE_URL}/rest/v1/boards?id=eq.${encodeURIComponent(boardId)}&select=*`,
-        {
-          headers: {
-            apikey: CLOUD_CONFIG.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${CLOUD_CONFIG.SUPABASE_ANON_KEY}`
-          }
-        }
-      );
-      if (!metaRes.ok) throw new Error('No se pudo buscar la botonera.');
-      const rows = await metaRes.json();
-      if (!rows.length) return { ok: false, reason: 'not_found' };
-
-      const meta = rows[0];
-      const fileUrl = `${CLOUD_CONFIG.SUPABASE_URL}/storage/v1/object/public/${CLOUD_CONFIG.BUCKET_NAME}/${meta.storage_path}`;
-      const fileRes = await fetch(fileUrl);
-      if (!fileRes.ok) throw new Error('No se pudo descargar el archivo de la botonera.');
-      const rawJson = await fileRes.json();
-
-      const board = global.SuiteBridge
-        ? global.SuiteBridge.migrateBoardSchema(rawJson)
-        : rawJson;
-
-      return { ok: true, meta, board };
-    } catch (err) {
-      return { ok: false, reason: 'error', error: err.message };
-    }
-  }
-
-  // Subir y compartir botonera (vía Edge Function anti-spam)
-  async function uploadBoard(boardJson, visibility = 'unlisted', honeypot = '') {
-    if (!isConfigured()) {
-      return { ok: false, reason: 'not_configured' };
-    }
-    if (!navigator.onLine) {
-      return { ok: false, reason: 'offline' };
-    }
-    if (honeypot) {
-      return { ok: false, reason: 'spam_detected' };
-    }
-
-    const sizeBytes = global.SuiteBridge
-      ? global.SuiteBridge.estimateByteSize(boardJson)
-      : new Blob([JSON.stringify(boardJson)]).size;
-
-    const maxBytes = (global.SuiteBridge && global.SuiteBridge.MAX_JSON_BYTES) || 15 * 1024 * 1024;
-    if (sizeBytes > maxBytes) {
-      return {
-        ok: false,
-        reason: 'too_large',
-        error: 'La botonera supera el tamaño máximo permitido (15 MB). Probá usar enlaces de YouTube para los videos.'
-      };
+    if (!boardId) {
+      return { ok: false, reason: 'not_found' };
     }
 
     try {
-      const endpoint = `${CLOUD_CONFIG.SUPABASE_URL}/functions/v1/${CLOUD_CONFIG.UPLOAD_FUNCTION}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CLOUD_CONFIG.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${CLOUD_CONFIG.SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({
-          title: boardJson.title || 'Botonera sin título',
-          author: boardJson.author || 'Docente',
-          license: boardJson.license || 'CC BY-NC-SA 4.0',
-          visibility: visibility === 'public' ? 'public' : 'unlisted',
-          button_count: Array.isArray(boardJson.buttons) ? boardJson.buttons.length : 0,
-          size_bytes: sizeBytes,
-          payload: boardJson,
-          website: honeypot // campo trampa invisible anti-bots
-        })
+      const base = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/soundboards`;
+      const params = new URLSearchParams({
+        id: `eq.${boardId}`,
+        limit: '1'
       });
 
-      const data = await res.json().catch(() => ({}));
+      const res = await fetch(`${base}?${params.toString()}`, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+
       if (!res.ok) {
-        return { ok: false, reason: 'error', error: data.error || `Error ${res.status}` };
+        return { ok: false, error: `HTTP ${res.status}` };
       }
 
-      return { ok: true, id: data.id, shareUrl: `${window.location.origin}/modules/Soundboard-simple/?b=${data.id}` };
+      const rows = await res.json();
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return { ok: false, reason: 'not_found' };
+      }
+
+      return { ok: true, board: mapRowToBoard(rows[0]) };
     } catch (err) {
-      return { ok: false, reason: 'error', error: err.message };
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to fetch'
+      };
     }
   }
 
-  global.SuiteCloud = {
-    CLOUD_CONFIG,
+  window.SuiteCloud = {
     isConfigured,
+    uploadBoard,
     listPublicBoards,
-    loadBoardById,
-    uploadBoard
+    loadBoardById
   };
-})(window);
+})();
