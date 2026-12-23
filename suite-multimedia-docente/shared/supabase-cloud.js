@@ -7,6 +7,8 @@
   const SUPABASE_URL = 'https://ryaujzcxrdheppvfadxw.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ5YXVqemN4cmRoZXBwdmZhZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDU5NjksImV4cCI6MjExMjEyMTk2OX0.UxfnMY8CeGYRgfjAm06HVuOQyVsm8rqnSf73Ar_lVnI';
 
+  const PUBLIC_COLUMNS = 'id,owner_id,title,visibility,buttons,updated_at';
+
   function isConfigured() {
     return Boolean(
       SUPABASE_URL &&
@@ -57,6 +59,13 @@
     };
   }
 
+  function formatHttpError(status, fallbackText) {
+    if (status === 404) {
+      return 'HTTP 404: No se encontró el recurso en Supabase (verificá que la tabla public.soundboards o la función upload-board existan).';
+    }
+    return fallbackText || `HTTP ${status}`;
+  }
+
   async function uploadBoard(boardState, visibility = 'unlisted', honeypot = '') {
     if (!isConfigured()) {
       return { ok: false, reason: 'not_configured' };
@@ -87,7 +96,7 @@
       if (!res.ok || !data.ok || !data.id) {
         return {
           ok: false,
-          error: data.error || `HTTP ${res.status}`
+          error: data.error || formatHttpError(res.status, '')
         };
       }
 
@@ -115,6 +124,7 @@
     try {
       const base = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/soundboards`;
       const params = new URLSearchParams({
+        select: PUBLIC_COLUMNS,
         visibility: 'eq.public',
         order: 'updated_at.desc',
         limit: '50'
@@ -134,7 +144,7 @@
         const errText = await res.text().catch(() => '');
         return {
           ok: false,
-          error: errText || `HTTP ${res.status}`,
+          error: formatHttpError(res.status, errText),
           items: []
         };
       }
@@ -165,6 +175,7 @@
     try {
       const base = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/soundboards`;
       const params = new URLSearchParams({
+        select: PUBLIC_COLUMNS,
         id: `eq.${boardId}`,
         limit: '1'
       });
@@ -175,7 +186,11 @@
       });
 
       if (!res.ok) {
-        return { ok: false, error: `HTTP ${res.status}` };
+        const errText = await res.text().catch(() => '');
+        return {
+          ok: false,
+          error: formatHttpError(res.status, errText)
+        };
       }
 
       const rows = await res.json();
@@ -199,4 +214,3 @@
     loadBoardById
   };
 })();
-
