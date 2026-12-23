@@ -4,12 +4,12 @@
    NO borra datos del usuario (esos viven en IndexedDB).
    ========================================================================== */
 
-const CACHE_VERSION = 'suite-docente-v1.1.0';
+const CACHE_VERSION = 'suite-docente-v1.2.0';
 
 const APP_SHELL_FILES = [
   './',
   './index.html',
-  './manifest.webmanifest',
+  './manifest.webmanifest.json',
   './shared/suite-theme.css',
   './shared/suite-bridge.js',
   './shared/supabase-cloud.js',
@@ -18,14 +18,11 @@ const APP_SHELL_FILES = [
   './icons/soundboard-simple.png',
   './icons/stop-motion-tool.png',
   './modules/Soundboard-simple/index.html',
-  './modules/Soundboard-simple/style.css',
-  './modules/Soundboard-simple/app.js',
   './modules/stop-motion/index.html',
   './modules/stop-motion/style.css',
   './modules/stop-motion/app.js'
 ];
 
-// Instalación: guarda todos los archivos base
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
@@ -35,7 +32,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activación: limpia versiones viejas del caché de la app
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -48,7 +44,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Estrategia: primero busca en caché (instantáneo y offline); si no está, va a la red
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
