@@ -33,8 +33,21 @@
     return url.toString();
   }
 
+  function parseButtons(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && Array.isArray(parsed.buttons)) return parsed.buttons;
+      } catch (e) {}
+    }
+    if (raw && Array.isArray(raw.buttons)) return raw.buttons;
+    return [];
+  }
+
   function mapRowToListItem(row) {
-    const btns = Array.isArray(row.buttons) ? row.buttons : [];
+    const btns = parseButtons(row.buttons);
     return {
       id: row.id,
       title: row.title || 'Botonera sin título',
@@ -46,7 +59,7 @@
   }
 
   function mapRowToBoard(row) {
-    const btns = Array.isArray(row.buttons) ? row.buttons : [];
+    const btns = parseButtons(row.buttons);
     return {
       appType: 'soundboard-simple',
       id: row.id,
@@ -76,13 +89,22 @@
 
     try {
       const endpoint = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/upload-board`;
+      const safeButtons = Array.isArray(boardState.buttons) ? boardState.buttons : [];
+      const safeTitle = boardState.title || 'Botonera sin título';
+      const safeAuthor = boardState.author || 'Docente';
+      const safeVisibility = visibility === 'public' ? 'public' : 'unlisted';
+
       const payload = {
         board: {
-          title: boardState.title || 'Botonera sin título',
-          author: boardState.author || 'Docente',
-          buttons: Array.isArray(boardState.buttons) ? boardState.buttons : []
+          title: safeTitle,
+          author: safeAuthor,
+          buttons: safeButtons
         },
-        visibility: visibility === 'public' ? 'public' : 'unlisted',
+        title: safeTitle,
+        author: safeAuthor,
+        owner_id: safeAuthor,
+        buttons: safeButtons,
+        visibility: safeVisibility,
         honeypot: honeypot || ''
       };
 
