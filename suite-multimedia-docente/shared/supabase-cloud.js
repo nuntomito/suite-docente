@@ -5,8 +5,7 @@
  */
 (function () {
   const SUPABASE_URL = 'https://ryaujzcxrdheppvfadxw.supabase.co';
-  // ⚠️ REEMPLAZÁ ESTE VALOR por tu clave pública "anon" (Project Settings -> API en Supabase)
-  const SUPABASE_ANON_KEY = 'PEGAR_AQUI_TU_SUPABASE_ANON_KEY';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ5YXVqemN4cmRoZXBwdmZhZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDU5NjksImV4cCI6MjExMjEyMTk2OX0.UxfnMY8CeGYRgfjAm06HVuOQyVsm8rqnSf73Ar_lVnI';
 
   function isConfigured() {
     return Boolean(
