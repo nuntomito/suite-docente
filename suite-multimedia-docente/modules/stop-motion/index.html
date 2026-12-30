@@ -517,6 +517,13 @@
       text-overflow: ellipsis;
     }
 
+    .fps-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
     .suite-select, .suite-input {
       width: 100%;
       padding: 4px 6px;
@@ -934,10 +941,10 @@
           </div>
         </div>
 
-        <!-- Abajo: Aspecto, Ajuste y Velocidad (FPS) lado a lado -->
+        <!-- Abajo: Forma, Cómo entra y Velocidad (FPS) lado a lado -->
         <div class="controls-grid-3">
           <div class="control-group">
-            <label for="aspectRatioSelect" class="section-label">Forma del video</label>
+            <label for="aspectRatioSelect" class="section-label">Forma</label>
             <select id="aspectRatioSelect" class="suite-select">
               <option value="16:9">16:9 Horiz.</option>
               <option value="9:16">9:16 Vert.</option>
@@ -957,9 +964,9 @@
           </div>
 
           <div class="control-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="fps-header-row">
               <label for="globalFpsSlider" class="section-label">Velocidad</label>
-              <span id="globalFpsValue" style="font-size:0.68rem; font-weight:700;">10 FPS</span>
+              <span id="globalFpsValue" style="font-size:0.68rem; font-weight:700; white-space:nowrap;">10 FPS</span>
             </div>
             <input type="range" id="globalFpsSlider" min="1" max="30" step="1" value="10" style="accent-color:var(--primary); width:100%;">
           </div>
@@ -1068,349 +1075,3 @@
       var onionSlider = document.getElementById('onionSlider');
       var onionValueLabel = document.getElementById('onionValueLabel');
       var returnToLiveBtn = document.getElementById('returnToLiveBtn');
-
-      var fileInput = document.getElementById('fileInput');
-      var dropzone = document.getElementById('dropzone');
-      var gallery = document.getElementById('gallery');
-      var frameCount = document.getElementById('frameCount');
-      var playPauseBtn = document.getElementById('playPauseBtn');
-      var loopBtn = document.getElementById('loopBtn');
-      var timelineScrubber = document.getElementById('timelineScrubber');
-      var currentTimeLabel = document.getElementById('currentTimeLabel');
-      var totalTimeLabel = document.getElementById('totalTimeLabel');
-      var frameIndicator = document.getElementById('frameIndicator');
-      var globalFpsSlider = document.getElementById('globalFpsSlider');
-      var globalFpsValue = document.getElementById('globalFpsValue');
-      var aspectRatioSelect = document.getElementById('aspectRatioSelect');
-      var fitModeSelect = document.getElementById('fitModeSelect');
-
-      var cropModal = document.getElementById('cropModal');
-      var cropEditorContainer = document.getElementById('cropEditorContainer');
-      var cropSampleImg = document.getElementById('cropSampleImg');
-      var cropBox = document.getElementById('cropBox');
-      var maskTop = document.getElementById('maskTop');
-      var maskBottom = document.getElementById('maskBottom');
-      var maskLeft = document.getElementById('maskLeft');
-      var maskRight = document.getElementById('maskRight');
-
-      var projectsModal = document.getElementById('projectsModal');
-      var welcomeProjectsList = document.getElementById('welcomeProjectsList');
-      var modalProjectsList = document.getElementById('modalProjectsList');
-
-      function notify(msg, type) {
-        if (window.SuiteBridge && window.SuiteBridge.showToast) {
-          window.SuiteBridge.showToast(msg, type || 'info');
-        }
-      }
-
-      if (window.SuiteBridge) {
-        window.SuiteBridge.registerServiceWorker('../../sw.js');
-      }
-
-      function enterStudio(mode) {
-        appMode = mode === 'camera' ? 'camera' : 'upload';
-        welcomeScreen.style.display = 'none';
-        studioScreen.classList.add('active');
-
-        projectTitleInput.style.display = 'inline-block';
-        switchModeBtn.style.display = 'inline-flex';
-        saveProjectBtn.style.display = 'inline-flex';
-        openProjectsModalBtn.style.display = 'inline-flex';
-        exportDropdown.style.display = 'inline-flex';
-
-        applyModeUI();
-        renderGallery();
-        updateCanvasResolution();
-        drawFrame(currentFrameIndex);
-        updatePlayerUI();
-      }
-
-      function applyModeUI() {
-        var isCam = appMode === 'camera';
-        previewContainer.classList.toggle('mode-camera', isCam);
-        previewContainer.classList.remove('previewing');
-        cameraControlsBox.classList.toggle('visible', isCam);
-        returnToLiveBtn.style.display = 'none';
-
-        if (isCam) {
-          startCamera();
-          updateOnionSkin();
-        } else {
-          stopCamera();
-        }
-      }
-
-      function navigateToLauncher() {
-        pauseAnimation();
-        stopCamera();
-        window.location.href = '../../launcher/index.html';
-      }
-
-      async function startCamera() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          notify('Este navegador no deja usar la cámara.', 'error');
-          return;
-        }
-        try {
-          stopCamera();
-          cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-          cameraVideo.srcObject = cameraStream;
-          await cameraVideo.play();
-          updateOnionSkin();
-        } catch (err) {
-          notify('No pudimos prender la cámara. Revisá los permisos.', 'error');
-        }
-      }
-
-      function stopCamera() {
-        if (cameraStream) {
-          cameraStream.getTracks().forEach(function(t) { t.stop(); });
-          cameraStream = null;
-        }
-        if (cameraVideo) {
-          cameraVideo.srcObject = null;
-        }
-      }
-
-      function updateOnionSkin() {
-        if (!onionImg || !onionSlider) return;
-        var opacity = parseInt(onionSlider.value, 10) / 100;
-        onionValueLabel.textContent = onionSlider.value + '%';
-        if (appMode === 'camera' && frames.length > 0 && opacity > 0) {
-          onionImg.src = frames[frames.length - 1].src;
-          onionImg.style.opacity = String(opacity);
-          onionImg.classList.add('visible');
-        } else {
-          onionImg.classList.remove('visible');
-        }
-      }
-
-      async function captureFromCamera() {
-        if (!cameraStream || cameraVideo.videoWidth === 0) {
-          notify('La cámara todavía está cargando.', 'info');
-          return;
-        }
-        var tempCanvas = document.createElement('canvas');
-        tempCanvas.width = cameraVideo.videoWidth;
-        tempCanvas.height = cameraVideo.videoHeight;
-        var tctx = tempCanvas.getContext('2d');
-        tctx.drawImage(cameraVideo, 0, 0, tempCanvas.width, tempCanvas.height);
-
-        var dataUrl = tempCanvas.toDataURL('image/jpeg', 0.88);
-        var img = await loadImageObj(dataUrl);
-
-        frames.push({
-          id: 'fr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-          name: 'Foto ' + (frames.length + 1),
-          src: dataUrl,
-          img: img,
-          duration: getDefaultFrameDuration(),
-          rotation: globalRotation
-        });
-
-        currentFrameIndex = frames.length - 1;
-        previewContainer.classList.remove('previewing');
-        returnToLiveBtn.style.display = 'none';
-        updateCanvasResolution();
-        renderGallery();
-        updatePlayerUI();
-        updateOnionSkin();
-        notify('Foto #' + frames.length + ' guardada', 'success');
-      }
-
-      function loadImageObj(src) {
-        return new Promise(function(resolve, reject) {
-          var img = new Image();
-          img.onload = function() { resolve(img); };
-          img.onerror = function() { reject(new Error('No se pudo leer la imagen')); };
-          img.src = src;
-        });
-      }
-
-      function getDefaultFrameDuration() {
-        var fps = parseInt(globalFpsSlider.value, 10) || 10;
-        return parseFloat((1 / fps).toFixed(3));
-      }
-
-      function isImageFile(file) {
-        if (!file) return false;
-        if (file.type && file.type.indexOf('image/') === 0) return true;
-        return /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i.test(file.name || '');
-      }
-
-      function readFileAsDataURL(file) {
-        return new Promise(function(resolve, reject) {
-          var reader = new FileReader();
-          reader.onload = function(ev) { resolve(ev.target.result); };
-          reader.onerror = function(err) { reject(err); };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      async function cargarImagenesDirecto(fileList) {
-        var files = Array.prototype.slice.call(fileList || []).filter(isImageFile);
-        if (files.length === 0) return;
-
-        files.sort(function(a, b) {
-          if (a.lastModified !== b.lastModified) return a.lastModified - b.lastModified;
-          return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-        });
-
-        var defaultDur = getDefaultFrameDuration();
-        var added = 0;
-
-        for (var i = 0; i < files.length; i++) {
-          var file = files[i];
-          try {
-            var srcUrl = await readFileAsDataURL(file);
-            var img = await loadImageObj(srcUrl);
-            frames.push({
-              id: 'fr-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
-              name: file.name,
-              src: srcUrl,
-              img: img,
-              duration: defaultDur,
-              rotation: globalRotation
-            });
-            added++;
-          } catch (err) {
-            console.warn('Error cargando imagen:', file.name, err);
-          }
-        }
-
-        if (added > 0) {
-          updateCanvasResolution();
-          renderGallery();
-          if (!isPlaying) {
-            currentFrameIndex = Math.min(currentFrameIndex, frames.length - 1);
-            drawFrame(currentFrameIndex);
-            updatePlayerUI();
-          }
-          updateOnionSkin();
-          notify(added + ' foto(s) agregada(s)', 'success');
-        }
-      }
-
-      function buildProjectPayload() {
-        var title = (projectTitleInput.value || 'Mi animación').trim();
-        return {
-          version: 1,
-          id: currentProjectId,
-          title: title,
-          mode: appMode,
-          fps: parseInt(globalFpsSlider.value, 10) || 10,
-          aspectRatio: aspectRatioSelect.value,
-          fitMode: fitModeSelect.value,
-          crop: { ...customCrop },
-          updatedAt: new Date().toISOString(),
-          frames: frames.map(function(f) {
-            return {
-              id: f.id,
-              name: f.name,
-              duration: f.duration,
-              rotation: f.rotation,
-              src: f.src
-            };
-          })
-        };
-      }
-
-      async function saveProjectToIndexedDB(payload) {
-        if (!window.SuiteBridge) return;
-        var frameKeys = [];
-        for (var i = 0; i < payload.frames.length; i++) {
-          var f = payload.frames[i];
-          var blobKey = payload.id + '::' + f.id;
-          frameKeys.push({
-            blobKey: blobKey,
-            id: f.id,
-            name: f.name,
-            duration: f.duration,
-            rotation: f.rotation
-          });
-          await window.SuiteBridge.dbPut('stopMotionFrames', {
-            blobKey: blobKey,
-            projectId: payload.id,
-            src: f.src
-          });
-        }
-        await window.SuiteBridge.dbPut('stopMotionProjects', {
-          id: payload.id,
-          title: payload.title,
-          mode: payload.mode,
-          fps: payload.fps,
-          aspectRatio: payload.aspectRatio,
-          fitMode: payload.fitMode,
-          crop: payload.crop,
-          frameCount: payload.frames.length,
-          frames: frameKeys,
-          updatedAt: payload.updatedAt
-        });
-      }
-
-      async function saveCurrentProject() {
-        var payload = buildProjectPayload();
-        var safeName = payload.title.replace(/[^a-z0-9_\-áéíóúñ ]/gi, '_') + '.stopmotion.json';
-        var jsonText = JSON.stringify(payload);
-
-        if (window.showSaveFilePicker) {
-          try {
-            var handle = await window.showSaveFilePicker({
-              suggestedName: safeName,
-              types: [{
-                description: 'Trabajo de Stop Motion',
-                accept: { 'application/json': ['.json'] }
-              }]
-            });
-            var writable = await handle.createWritable();
-            await writable.write(jsonText);
-            await writable.close();
-            saveProjectToIndexedDB(payload).catch(function(){});
-            refreshProjectsLists();
-            notify('Trabajo guardado en tu compu', 'success');
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-            console.warn('Fallback de guardado:', err);
-          }
-        }
-
-        try {
-          var blob = new Blob([jsonText], { type: 'application/json' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = safeName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
-          await saveProjectToIndexedDB(payload);
-          refreshProjectsLists();
-          notify('Trabajo descargado y guardado', 'success');
-        } catch (err) {
-          console.error(err);
-          notify('No pudimos guardar el trabajo.', 'error');
-        }
-      }
-
-      async function openProjectFromFile(file) {
-        if (!file) return;
-        try {
-          var text = await file.text();
-          var data = JSON.parse(text);
-          if (!data || !Array.isArray(data.frames)) {
-            notify('Ese archivo no parece ser un trabajo de Stop Motion.', 'error');
-            return;
-          }
-          pauseAnimation();
-          currentProjectId = data.id || ('sm-' + Date.now());
-          projectTitleInput.value = data.title || 'Mi animación';
-          globalFpsSlider.value = data.fps || 10;
-          globalFpsValue.textContent = (data.fps || 10) + ' FPS';
-          aspectRatioSelect.value = data.aspectRatio || '16:9';
-          fitModeSelect.value = data.fitMode || 'cover';
-          customCrop = data.crop ? { ...data.crop } : { top: 0, bottom: 0, left: 0
