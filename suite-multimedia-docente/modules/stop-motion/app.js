@@ -11,6 +11,7 @@
 
   const CANVAS_WIDTH = 640;
   const CANVAS_HEIGHT = 480;
+  const LAST_PROJECT_KEY = 'stopMotionLastProjectId';
 
   let project = createNewProjectObj();
   let selectedIndex = -1;
@@ -114,6 +115,7 @@
 
     selectedIndex = project.frames.length - 1;
     await SuiteBridge.dbPut('stopMotionProjects', project);
+    localStorage.setItem(LAST_PROJECT_KEY, project.id);
     render();
     drawFrameOnPreview(selectedIndex);
   }
@@ -353,6 +355,7 @@
     project.totalFrames = project.frames.length;
     project.updatedAt = new Date().toISOString();
     await SuiteBridge.dbPut('stopMotionProjects', project);
+    localStorage.setItem(LAST_PROJECT_KEY, project.id);
     SuiteBridge.showToast('Proyecto guardado en este equipo', 'success');
   }
 
@@ -382,6 +385,7 @@
       row.querySelector('.btn-open').addEventListener('click', () => {
         stopPlayback();
         project = item;
+        localStorage.setItem(LAST_PROJECT_KEY, project.id);
         selectedIndex = project.frames.length ? 0 : -1;
         projectsModal.hidden = true;
         render();
@@ -392,6 +396,9 @@
           await SuiteBridge.dbDelete('stopMotionFrames', f.blobKey);
         }
         await SuiteBridge.dbDelete('stopMotionProjects', item.id);
+        if (localStorage.getItem(LAST_PROJECT_KEY) === item.id) {
+          localStorage.removeItem(LAST_PROJECT_KEY);
+        }
         openProjectsModal();
       });
       savedProjectsList.appendChild(row);
@@ -462,6 +469,7 @@
   document.getElementById('btn-new-project').addEventListener('click', () => {
     stopPlayback();
     project = createNewProjectObj();
+    localStorage.setItem(LAST_PROJECT_KEY, project.id);
     selectedIndex = -1;
     render();
     drawFrameOnPreview(-1);
@@ -474,6 +482,21 @@
   document.getElementById('btn-export-video').addEventListener('click', exportVideo);
   btnCloseExport.addEventListener('click', () => { exportModal.hidden = true; });
 
-  // Inicio
-  render();
+  // Inicio: restaurar último proyecto si existe en IndexedDB
+  (async function init() {
+    const lastId = localStorage.getItem(LAST_PROJECT_KEY);
+    if (lastId) {
+      try {
+        const saved = await SuiteBridge.dbGet('stopMotionProjects', lastId);
+        if (saved && Array.isArray(saved.frames)) {
+          project = saved;
+          selectedIndex = project.frames.length ? 0 : -1;
+          render();
+          drawFrameOnPreview(selectedIndex);
+          return;
+        }
+      } catch (_) {}
+    }
+    render();
+  })();
 })();
