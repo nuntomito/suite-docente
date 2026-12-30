@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Kit de Aula" />
 
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="manifest" href="./manifest.webmanifest.json" />
   <link rel="icon" type="image/png" href="./icons/kit-docente-192.png" />
   <link rel="apple-touch-icon" href="./icons/kit-docente-192.png" />
   <link rel="stylesheet" href="./shared/suite-theme.css" />
@@ -413,12 +413,3 @@
       if (SuiteBridge.isIOSSafariNotInstalled() && !sessionStorage.getItem('hideIosBanner')) {
         iosBanner.classList.add('visible');
       }
-
-      closeIosBtn.addEventListener('click', () => {
-        iosBanner.classList.remove('visible');
-        sessionStorage.setItem('hideIosBanner', '1');
-      });
-    })();
-  </script>
-</body>
-</html>
