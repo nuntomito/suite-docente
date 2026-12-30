@@ -1,44 +1,77 @@
 /* ==========================================================================
-   Suite Multimedia Docente - Tema Visual Compartido (V1.1)
-   Diseño cálido, de alto contraste y pensado para uso en aula / proyector
+   Suite Multimedia Docente - Tema Visual Compartido (V2.0 - Nocturno + OpenDyslexic)
+   Diseño oscuro de alto contraste, ideal para aula, estudio y edición
    ========================================================================== */
 
+/* Fuente OpenDyslexic local (funciona 100% sin internet) */
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('./fonts/OpenDyslexic-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('./fonts/OpenDyslexic-Italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('./fonts/OpenDyslexic-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('./fonts/OpenDyslexic-BoldItalic.otf') format('opentype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
-  /* Paleta cálida y descansada para la vista */
-  --bg-page: #FAF6F0;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F2ECE1;
+  /* Paleta nocturna de alto contraste (estilo Sound Board) */
+  --bg-page: #0F1117;        /* Fondo general azul-carbón profundo */
+  --bg-surface: #1A1E29;     /* Tarjetas, barra superior y paneles */
+  --bg-subtle: #242A38;      /* Inputs, filas y controles internos */
 
-  --text-main: #2A241E;
-  --text-muted: #6B5E52;
+  --text-main: #F3F4F6;      /* Texto principal blanco suave */
+  --text-muted: #A3AEC2;     /* Texto secundario gris azulado legible */
 
-  /* Colores de marca */
-  --primary: #D96B27;        /* Naranja terracota cálido */
-  --primary-hover: #BF5A1C;
-  --primary-soft: #FDECE1;
+  /* Colores de marca vibrantes sobre fondo oscuro */
+  --primary: #F07B32;        /* Naranja terracota luminoso */
+  --primary-hover: #FF8F47;
+  --primary-soft: rgba(240, 123, 50, 0.16);
 
-  --secondary: #2B7A78;      /* Verde petróleo suave */
-  --secondary-hover: #21615F;
-  --secondary-soft: #E0F2F1;
+  --secondary: #34B3A8;      /* Verde petróleo brillante */
+  --secondary-hover: #42C9BD;
+  --secondary-soft: rgba(52, 179, 168, 0.16);
 
-  --accent-coffee: #6F4E37;  /* Marrón Cafecito */
-  --danger: #C84B31;
-  --danger-soft: #FBE9E5;
-  --success: #2E7D32;
-  --success-soft: #E8F5E9;
-  --warning: #B45309;
-  --warning-soft: #FEF3C7;
+  --accent-coffee: #B08968;  /* Marrón cálido aclarado */
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --success: #4ADE80;
+  --success-soft: rgba(74, 222, 128, 0.16);
+  --warning: #FBBF24;
+  --warning-soft: rgba(251, 191, 36, 0.16);
 
   /* Bordes y sombras */
-  --border-color: #E3D9C9;
+  --border-color: #2E3648;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
-  --shadow-sm: 0 2px 8px rgba(42, 36, 30, 0.06);
-  --shadow-md: 0 6px 20px rgba(42, 36, 30, 0.10);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50);
 
   /* Tipografía */
-  --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-sans: 'OpenDyslexic', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
 }
 
 *, *::before, *::after {
@@ -53,8 +86,11 @@ html, body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  /* Evita zoom accidental en tablets/celulares al tocar rápido */
   touch-action: manipulation;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 /* Barra superior común */
@@ -89,27 +125,6 @@ html, body {
   object-fit: cover;
 }
 
-/* Insignia de conexión (Online / Offline) */
-.net-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.net-badge.online {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.net-badge.offline {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
 /* Botones universales */
 .btn {
   display: inline-flex;
@@ -134,14 +149,15 @@ html, body {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
   transform: none;
 }
 
 .btn-primary {
   background: var(--primary);
-  color: #FFFFFF;
+  color: #111318;
+  font-weight: 700;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -150,7 +166,8 @@ html, body {
 
 .btn-secondary {
   background: var(--secondary);
-  color: #FFFFFF;
+  color: #0D1518;
+  font-weight: 700;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -158,23 +175,27 @@ html, body {
 }
 
 .btn-outline {
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--text-main);
   border-color: var(--border-color);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--bg-subtle);
+  background: #2F3749;
+  border-color: #465068;
 }
 
 .btn-danger {
   background: var(--danger-soft);
   color: var(--danger);
-  border-color: #F3C4BA;
+  border-color: rgba(248, 113, 113, 0.35);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #F6D2CA;
+  background: rgba(248, 113, 113, 0.25);
 }
 
-.btn-lg
+.btn-lg {
+  padding: 14px 24px;
+  font-size: 1.05rem;
+}
